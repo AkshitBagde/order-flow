@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noon Partners — Order Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F5F4F1;
+  --surface: #FFFFFF;
+  --surface2: #F9F8F6;
+  --border: #E8E6E0;
+  --border2: #D4D1C8;
+  --text: #1A1916;
+  --text2: #6B6860;
+  --text3: #A09D97;
+  --noon-blue: #0047CC;
+  --noon-blue-light: #EBF0FF;
+  --noon-blue-mid: #C2D1F5;
+  --green: #0D7A4E;
+  --green-bg: #E8F5EE;
+  --amber: #92520A;
+  --amber-bg: #FEF3E2;
+  --red: #B91C1C;
+  --red-bg: #FEE9E9;
+  --blue2: #1447B0;
+  --blue2-bg: #EBF0FF;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.05);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ── LAYOUT ─────────────────────────────────────────── */
+.shell { display: flex; min-height: 100vh; }
+
+/* ── SIDEBAR ─────────────────────────────────────────── */
+.sidebar {
+  width: 68px;
+  background: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 16px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.sidebar-logo {
+  width: 68px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 8px;
+}
+.sidebar-logo svg { width: 32px; height: 32px; }
+.sbi {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  color: rgba(255,255,255,0.4);
+  transition: all .15s;
+  margin-bottom: 2px;
+  gap: 3px;
+}
+.sbi:hover { color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.06); }
+.sbi.active { color: #fff; background: rgba(255,255,255,0.12); }
+.sbi svg { width: 18px; height: 18px; }
+.sbi-label { font-size: 9px; font-weight: 500; letter-spacing: .2px; }
+.sidebar-spacer { flex: 1; }
+
+/* ── MAIN ─────────────────────────────────────────── */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+/* ── TOPBAR ─────────────────────────────────────────── */
+.topbar {
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.topbar-badge {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.topbar-badge:hover { border-color: var(--border2); }
+.topbar-sep { width: 1px; height: 20px; background: var(--border); }
+.topbar-spacer { flex: 1; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.icon-btn {
+  width: 34px; height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  transition: all .12s;
+}
+.icon-btn:hover { background: var(--bg); color: var(--text); }
+.avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--noon-blue);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+
+/* ── CONTENT ─────────────────────────────────────────── */
+.content { flex: 1; padding: 28px 32px; overflow-y: auto; }
+
+/* ── PAGE HEADER ─────────────────────────────────────── */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 28px;
+  animation: fadeUp .3s ease both;
+}
+.page-icon-wrap {
+  width: 44px; height: 44px;
+  background: var(--noon-blue-light);
+  border-radius: var(--r-md);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--noon-blue-mid);
+}
+.page-icon-wrap svg { width: 22px; height: 22px; color: var(--noon-blue); }
+.page-title { font-size: 20px; font-weight: 600; letter-spacing: -.3px; line-height: 1.2; }
+.page-desc { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+/* ── BUTTONS ─────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  border: none;
+  transition: all .12s;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--noon-blue); color: #fff; }
+.btn-primary:hover { background: #0039A6; }
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border2);
+}
+.btn-secondary:hover { background: var(--bg); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--bg); color: var(--text); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid #FCA5A5; }
+.btn-danger:hover { background: #FEE2E2; }
+.btn-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid #FDE68A; }
+.btn-amber:hover { background: #FEF9C3; }
+.btn-green { background: var(--green-bg); color: var(--green); border: 1px solid #6EE7B7; }
+.btn-green:hover { background: #D1FAE5; }
+.btn-blue { background: var(--blue2-bg); color: var(--blue2); border: 1px solid var(--noon-blue-mid); }
+.btn-blue:hover { background: #DBEAFE; }
+
+/* ── WALLET TABLE ─────────────────────────────────────── */
+.wallet-count { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  animation: fadeUp .35s ease both;
+}
+
+/* 8 cols: Wallet | Total Spends | Remaining | Date Range | Total Orders | Live Cmpgns | Status | Action */
+.wt-grid {
+  display: grid;
+  grid-template-columns: 2.2fr 1.2fr 1.1fr 1.8fr 0.8fr 0.9fr 1.1fr 0.9fr;
+  min-width: 900px;
+}
+
+.wt-head {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border2);
+}
+.wt-hcell {
+  padding: 11px 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wt-row {
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background .12s;
+}
+.wt-row:last-child { border-bottom: none; }
+.wt-row:hover { background: #FAFAF8; }
+.wt-cell {
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.wallet-name { font-weight: 500; color: var(--noon-blue); font-size: 13px; line-height: 1.3; }
+.wallet-code { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); margin-top: 3px; letter-spacing: .2px; }
+
+.amt { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 400; }
+.amt-zero { color: var(--text3); }
+
+.date-inline { font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.date-sep { color: var(--text3); margin: 0 4px; }
+.date-noend { color: var(--text); font-size: 12.5px; }
+
+/* ── STATUS TOOLTIP ──────────────────────────────────── */
+.status-header-wrap { display: flex; align-items: center; gap: 5px; position: relative; }
+.info-icon {
+  width: 15px; height: 15px;
+  border-radius: 50%;
+  background: var(--border2);
+  color: var(--text);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700;
+  cursor: help;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+.info-icon:hover .tooltip { opacity: 1; pointer-events: none; }
+.tooltip {
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1A1916;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 400;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+  z-index: 999;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.6;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  transition: opacity .15s;
+}
+.tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #1A1916;
+}
+
+/* ── BADGES ──────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.badge .dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.badge-active { background: var(--green-bg); color: var(--green); }
+.badge-active .dot { background: var(--green); }
+.badge-notactive { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+.badge-notactive .dot { background: var(--text3); }
+.badge-live { background: var(--green-bg); color: var(--green); }
+.badge-live .dot { background: var(--green); }
+.badge-pending { background: var(--amber-bg); color: var(--amber); }
+.badge-pending .dot { background: var(--amber); }
+.badge-paused { background: var(--blue2-bg); color: var(--blue2); }
+.badge-paused .dot { background: var(--blue2); }
+.badge-exhausted { background: var(--red-bg); color: var(--red); }
+.badge-exhausted .dot { background: var(--red); }
+.badge-expired { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+.badge-expired .dot { background: var(--text3); }
+.badge-rejected { background: var(--red-bg); color: var(--red); }
+.badge-rejected .dot { background: var(--red); }
+.badge-archived { background: var(--bg); color: var(--text3); border: 1px solid var(--border); }
+
+.tbd-pill {
+  display: inline-flex; align-items: center;
+  padding: 2px 7px;
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid #FDE68A;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .3px;
+}
+
+.topup-btn {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  padding: 5px 12px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  white-space: nowrap;
+  transition: all .12s;
+}
+.topup-btn:hover { background: var(--bg); color: var(--text); border-color: var(--noon-blue); }
+
+/* ── WALLET DETAIL ────────────────────────────────────── */
+.back-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--noon-blue); font-size: 13px; font-weight: 500;
+  background: none; border: none; cursor: pointer;
+  margin-bottom: 20px;
+  font-family: 'DM Sans', sans-serif;
+  padding: 0;
+  transition: gap .12s;
+}
+.back-btn:hover { gap: 3px; }
+.back-btn svg { width: 14px; height: 14px; }
+
+.detail-header {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+  animation: fadeUp .25s ease both;
+}
+.detail-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.detail-title { font-size: 17px; font-weight: 600; letter-spacing: -.2px; }
+.detail-meta { font-size: 12px; color: var(--text2); display: flex; gap: 16px; margin-top: 4px; flex-wrap: wrap; }
+.detail-meta span { display: flex; align-items: center; gap: 5px; }
+.stat-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat-chip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px 16px;
+  min-width: 120px;
+  flex: 1;
+}
+.stat-chip-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); margin-bottom: 4px; }
+.stat-chip-val { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-chip-val.warn { color: var(--red); }
+.stat-chip-val.good { color: var(--green); }
+
+/* ── ORDERS TABLE ─────────────────────────────────────── */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 20px;
+  animation: fadeUp .3s ease both;
+}
+.section-title-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.section-title { font-size: 14px; font-weight: 600; }
+.section-title-actions { display: flex; gap: 8px; align-items: center; }
+
+.ot-grid { display: grid; grid-template-columns: 2.2fr 0.7fr 1.1fr 0.8fr 1.1fr 0.8fr 0.8fr 0.9fr 1.6fr; min-width: 980px; }
+.ot-head { background: var(--surface); border-bottom: 2px solid var(--border2); }
+.ot-hcell { padding: 10px 12px; font-size: 12px; font-weight: 600; color: var(--text); text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.ot-row { border-bottom: 1px solid var(--border); transition: background .1s; }
+.ot-row:last-child { border-bottom: none; }
+.ot-row:hover { background: #FAFAF8; }
+.ot-row.archived { opacity: .5; }
+.ot-cell { padding: 11px 12px; display: flex; align-items: center; font-size: 12.5px; }
+.order-name-txt { font-weight: 500; font-size: 13px; line-height: 1.3; }
+.order-code-txt { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+.spend-bar-wrap { margin-top: 5px; height: 3px; background: var(--bg); border-radius: 2px; width: 100%; }
+.spend-bar { height: 3px; border-radius: 2px; background: var(--noon-blue); transition: width .4s ease; }
+.spend-bar.red { background: var(--red); }
+.spend-pct { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+.actions-cell { display: flex; flex-direction: row; gap: 4px; align-items: center; padding: 11px 12px; }
+
+/* ── INLINE ACTION BUTTONS ───────────────────────────── */
+.act-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  font-size: 11px;
+  font-weight: 500;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--text);
+  transition: all .12s;
+  white-space: nowrap;
+}
+.act-btn svg { width: 11px; height: 11px; flex-shrink: 0; color: var(--text2); }
+.act-btn:hover { background: var(--bg); border-color: var(--noon-blue); color: var(--noon-blue); }
+.act-btn:hover svg { color: var(--noon-blue); }
+.act-btn.act-archive { color: var(--text2); }
+.act-btn.act-resume { color: var(--green); border-color: #6EE7B7; background: var(--green-bg); }
+.act-btn.act-resume svg { color: var(--green); }
+.act-btn.act-resume:hover { background: #D1FAE5; }
+.act-btn:disabled, .act-btn.disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text3);
+}
+.act-btn:disabled svg, .act-btn.disabled svg { color: var(--text3); }
+
+.archived-divider {
+  padding: 8px 16px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+/* ── TABLE SCROLL WRAPPER ─────────────────────────────── */
+.table-scroll { overflow-x: auto; }
+
+/* ── CAMPAIGNS TABLE ──────────────────────────────────── */
+.ct-grid { display: grid; grid-template-columns: 2fr 56px 100px 100px 80px 90px 80px 80px 80px 80px 110px; min-width: 1000px; }
+.ct-head { background: var(--bg); border-bottom: 1px solid var(--border); }
+.ct-hcell { padding: 9px 12px; font-size: 10.5px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .6px; white-space: nowrap; }
+.ct-row { border-bottom: 1px solid var(--border); transition: background .1s; }
+.ct-row:last-child { border-bottom: none; }
+.ct-row:hover { background: #FAFAF8; }
+.ct-cell { padding: 11px 12px; display: flex; align-items: center; font-size: 12.5px; }
+
+/* ── TOGGLE ───────────────────────────────────────────── */
+.toggle {
+  width: 32px; height: 18px;
+  border-radius: 9px;
+  background: var(--border2);
+  border: none;
+  position: relative;
+  cursor: pointer;
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.toggle.on { background: var(--noon-blue); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left .15s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.toggle.on::after { left: 16px; }
+
+/* ── MODAL ────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,25,22,.5);
+  backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200;
+  animation: fadein .15s ease;
+}
+.modal {
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border);
+  padding: 28px;
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  box-shadow: var(--shadow-lg);
+  animation: scaleIn .18s ease;
+}
+.modal-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--r-md);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 16px;
+}
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; letter-spacing: -.2px; }
+.modal-body { font-size: 13px; color: var(--text2); line-height: 1.65; margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-field { margin-bottom: 16px; }
+.modal-label { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.modal-input {
+  width: 100%;
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: 9px 12px;
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color .12s;
+}
+.modal-input:focus { border-color: var(--noon-blue); box-shadow: 0 0 0 3px var(--noon-blue-light); }
+.modal-input:disabled { background: var(--bg); color: var(--text3); cursor: not-allowed; }
+.rejection-box {
+  background: var(--red-bg);
+  border: 1px solid #FCA5A5;
+  border-radius: var(--r-md);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--red);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.info-row {
+  display: flex; gap: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.info-row-item { flex: 1; }
+.info-row-lbl { color: var(--text3); font-weight: 500; margin-bottom: 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+.info-row-val { font-weight: 600; font-size: 13px; }
+.warn-banner {
+  background: var(--amber-bg);
+  border: 1px solid #FDE68A;
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--amber);
+  display: flex; gap: 8px; align-items: flex-start;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.warn-banner svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px; }
+
+/* ── TOAST ────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 300;
+  opacity: 0;
+  transition: all .2s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--red); }
+
+/* ── DROPDOWN MENU ────────────────────────────────────── */
+.menu-wrap { position: relative; display: inline-block; }
+.menu-trigger {
+  width: 32px; height: 32px;
+  border: 1px solid var(--border2);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text2);
+  font-size: 16px;
+  font-weight: 700;
+  transition: all .12s;
+  letter-spacing: 1px;
+  line-height: 1;
+  font-family: 'DM Sans', sans-serif;
+}
+.menu-trigger:hover { background: var(--bg); border-color: var(--noon-blue); color: var(--text); }
+.menu-trigger.open { background: var(--bg); border-color: var(--noon-blue); }
+.dropdown-menu {
+  position: absolute;
+  right: 0; top: calc(100% + 6px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  min-width: 160px;
+  z-index: 50;
+  overflow: hidden;
+  animation: scaleIn .13s ease;
+  transform-origin: top right;
+}
+.menu-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text);
+  transition: background .1s;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  font-family: 'DM Sans', sans-serif;
+}
+.menu-item:hover { background: var(--bg); }
+.menu-item svg { width: 14px; height: 14px; color: var(--text3); flex-shrink: 0; }
+.menu-item.danger { color: var(--red); }
+.menu-item.danger svg { color: var(--red); }
+.menu-item.pause-item { color: var(--amber); }
+.menu-item.pause-item svg { color: var(--amber); }
+.menu-item.resume-item { color: var(--green); }
+.menu-item.resume-item svg { color: var(--green); }
+.menu-divider { height: 1px; background: var(--border); margin: 4px 0; }
+.menu-item-sub { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+/* ── EDIT MODAL WIDE ──────────────────────────────────── */
+.modal-wide { width: 520px; }
+.modal-subtitle { font-size: 12px; color: var(--text2); margin-bottom: 20px; margin-top: -4px; }
+.modal-date-row { display: flex; gap: 12px; }
+.modal-date-row .modal-field { flex: 1; }
+.noend-checkbox { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--text2); cursor: pointer; }
+.noend-checkbox input { cursor: pointer; accent-color: var(--noon-blue); width: 14px; height: 14px; }
+.po-box {
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg);
+}
+.po-icon { width: 32px; height: 32px; background: #FEE9E9; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.po-name { font-size: 12px; font-weight: 500; color: var(--text); }
+.po-dl { font-size: 11px; color: var(--noon-blue); margin-top: 1px; cursor: pointer; display: flex; align-items: center; gap: 3px; }
+.po-del { margin-left: auto; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 50%; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text3); transition: all .12s; }
+.po-del:hover { border-color: var(--red); color: var(--red); }
+
+/* ── P1 FOOTNOTE ──────────────────────────────────────── */
+.p1-note {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11.5px; color: var(--text3);
+  padding: 8px 4px 0;
+}
+.p1-note .tbd-pill { font-size: 10px; }
+
+/* ── ANIMATIONS ──────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.stagger-1 { animation-delay: .05s; }
+.stagger-2 { animation-delay: .1s; }
+.stagger-3 { animation-delay: .15s; }
+
+/* ── RESPONSIVE ──────────────────────────────────────── */
+.topbar-title-row { display: flex; flex-direction: column; gap: 1px; }
+.topbar-main { font-size: 13px; font-weight: 500; }
+.topbar-sub { font-size: 11px; color: var(--text3); }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 80 80" fill="none">
+        <rect width="80" height="80" rx="16" fill="#0047CC"/>
+        <text x="40" y="56" text-anchor="middle" fill="white" font-size="46" font-weight="700" font-family="DM Sans, sans-serif">n</text>
+      </svg>
+    </div>
+    <div class="sbi" title="Campaigns">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span class="sbi-label">Campaigns</span>
+    </div>
+    <div class="sbi" title="Recommendations">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span class="sbi-label">Rec.</span>
+    </div>
+    <div class="sbi active" title="Wallets">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h2"/></svg>
+      <span class="sbi-label">Wallets</span>
+    </div>
+    <div class="sbi" title="Dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span class="sbi-label">Dashboard</span>
+    </div>
+    <div class="sbi" title="Vantage">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span class="sbi-label">Vantage</span>
+    </div>
+    <div class="sidebar-spacer"></div>
+    <div class="sbi" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 1 0 4.93 19.07M19.07 4.93L12 12"/></svg>
+      <span class="sbi-label">Settings</span>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span>70523 | Samsung PLA...</span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="topbar-actions">
+        <button class="icon-btn" title="Search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </button>
+        <button class="icon-btn" title="Help">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+        <button class="icon-btn" title="Notifications">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+        <div class="avatar">A</div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content" id="content-area"></div>
+  </div>
+</div>
+
+<div id="modal-container"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ────────────────────────────────────────────────
+const wallets = [
+  { id:1, name:"SGE Local MX", code:"W_W4ZWQ94R9W", totalLimit:747797, totalSpends:382957, remaining:364840, startDate:"25 Feb 2026", endDate:"No end date", status:"active", orders:4, liveCampaigns:13 },
+  { id:2, name:"Wallet: APR'25 – HQ – PLA & BA – MX", code:"W_APR25HQMX", totalLimit:320000, totalSpends:287000, remaining:33000, startDate:"1 Apr 2025", endDate:"30 Apr 2025", status:"notactive", orders:2, liveCampaigns:0 },
+  { id:3, name:"Wallet: April'24 – HQ – Brand Ads", code:"W_APR24BADS", totalLimit:150000, totalSpends:150000, remaining:0, startDate:"1 Apr 2024", endDate:"30 Apr 2024", status:"notactive", orders:1, liveCampaigns:0 },
+  { id:4, name:"Wallet: April'24 – HQ – PLA", code:"W_APR24PLA", totalLimit:200000, totalSpends:198000, remaining:2000, startDate:"1 Apr 2024", endDate:"30 Apr 2024", status:"notactive", orders:3, liveCampaigns:0 },
+  { id:5, name:"Wallet: AUG'24 – HQ – PLA & BA", code:"W_AUG24HQBA", totalLimit:450000, totalSpends:312000, remaining:138000, startDate:"1 Aug 2024", endDate:"31 Aug 2024", status:"notactive", orders:2, liveCampaigns:0 },
+  { id:6, name:"Wallet: Aug'25 – HQ – PLA & BA – MX", code:"W_AUG25HQMX", totalLimit:500000, totalSpends:41000, remaining:459000, startDate:"1 Aug 2025", endDate:"31 Aug 2025", status:"active", orders:3, liveCampaigns:7 },
+  { id:7, name:"Wallet: August Brand Ad Campaigns", code:"W_AUGBRANDAD", totalLimit:280000, totalSpends:280000, remaining:0, startDate:"1 Aug 2025", endDate:"31 Aug 2025", status:"notactive", orders:2, liveCampaigns:0 },
+  { id:8, name:"Wallet: August Budget Campaigns", code:"W_AUGBUDGET", totalLimit:175000, totalSpends:90000, remaining:85000, startDate:"5 Aug 2025", endDate:"No end date", status:"active", orders:1, liveCampaigns:4 },
+  { id:9, name:"Wallet: August PLA Campaigns", code:"W_AUGPLA", totalLimit:220000, totalSpends:110000, remaining:110000, startDate:"1 Aug 2025", endDate:"31 Aug 2025", status:"notactive", orders:2, liveCampaigns:0 },
+];
+
+let ordersData = {
+  1: [
+    { id:"O1", name:"SGE March ATB1 HQ", invoiceCode:"agreement", orderCode:"B_A2ZSBWVLX1", budget:54100, spends:0, startDate:"25 Mar 2026", endDate:"31 Mar 2026", status:"pending", paused:false, archived:false, rejectionReason:null },
+    { id:"O2", name:"SESAR March'26 Local MX", invoiceCode:"Agreement", orderCode:"B_UVKW58GHK2", budget:254000, spends:245879, startDate:"10 Mar 2026", endDate:"31 Mar 2026", status:"live", paused:false, archived:false, rejectionReason:null },
+    { id:"O3", name:"SGE Feb'26 Local MX_extended", invoiceCode:"NA", orderCode:"B_VVGDDMNYAL", budget:102697, spends:102771, startDate:"2 Mar 2026", endDate:"No end date", status:"exhausted", paused:false, archived:false, rejectionReason:null },
+    { id:"O4", name:"SGE Feb'26 Local MX", invoiceCode:"NA", orderCode:"B_BNG0DHGA8Q", budget:137000, spends:34303, startDate:"25 Feb 2026", endDate:"28 Feb 2026", status:"expired", paused:false, archived:false, rejectionReason:null },
+  ],
+  6: [
+    { id:"O5", name:"SGE Aug'25 Main HQ PLA", invoiceCode:"agreement", orderCode:"B_AUG25MAIN", budget:300000, spends:32000, startDate:"1 Aug 2025", endDate:"31 Aug 2025", status:"live", paused:false, archived:false, rejectionReason:null },
+    { id:"O6", name:"SGE Aug'25 BA Campaign", invoiceCode:"agreement", orderCode:"B_AUG25BA", budget:120000, spends:9000, startDate:"1 Aug 2025", endDate:"31 Aug 2025", status:"live", paused:false, archived:false, rejectionReason:null },
+    { id:"O7", name:"SGE Jul'25 Local MX", invoiceCode:"NA", orderCode:"B_JUL25MX", budget:80000, spends:80000, startDate:"1 Jul 2025", endDate:"31 Jul 2025", status:"rejected", paused:false, archived:false, rejectionReason:"PO document does not match invoice amount. Please re-upload a corrected PO document and resubmit for approval." },
+  ],
+  8: [
+    { id:"O8", name:"SGE Aug'25 No-End-Date Budget", invoiceCode:"agreement", orderCode:"B_AUG25NOEND", budget:175000, spends:90000, startDate:"5 Aug 2025", endDate:"No end date", status:"live", paused:false, archived:false, rejectionReason:null },
+  ],
+};
+
+let campaigns = [
+  { name:"SP S25 Series – COMP – 2026", active:true, startDate:"10 Mar, 2026", endDate:"No End Date", adType:"Product", budget:"1,000", views:"224,040", clicks:"1,434", ctr:"0.64%", spends:"13,220.76", roas:"1.81", status:"live" },
+  { name:"SP S26 Series – COMP – 2026", active:true, startDate:"9 Mar, 2026", endDate:"No End Date", adType:"Product", budget:"2,500", views:"316,998", clicks:"1,996", ctr:"0.63%", spends:"17,304.42", roas:"0.36", status:"exhausted" },
+  { name:"Galaxy Z Fold Brand 2026", active:true, startDate:"10 Mar, 2026", endDate:"31 Mar, 2026", adType:"Brand", budget:"5,000", views:"180,200", clicks:"940", ctr:"0.52%", spends:"8,100.00", roas:"2.10", status:"live" },
+  { name:"SGE A Series Local March", active:false, startDate:"1 Mar, 2026", endDate:"31 Mar, 2026", adType:"Product", budget:"1,200", views:"92,000", clicks:"610", ctr:"0.66%", spends:"5,400.00", roas:"1.55", status:"live" },
+];
+
+let currentView = "wallets";
+let currentWalletId = null;
+let pendingConfirm = null;
+
+// ── HELPERS ──────────────────────────────────────────────
+function fmtAED(n) { return n.toLocaleString() + " AED"; }
+function pct(a, b) { return b === 0 ? 0 : Math.min(100, Math.round(a / b * 100)); }
+
+function statusBadge(status, paused) {
+  if (paused) return `<span class="badge badge-paused"><span class="dot"></span>Paused</span>`;
+  const map = {
+    live: `<span class="badge badge-live"><span class="dot"></span>Live</span>`,
+    pending: `<span class="badge badge-pending"><span class="dot"></span>Pending Approval</span>`,
+    exhausted: `<span class="badge badge-exhausted"><span class="dot"></span>Budget Exhausted</span>`,
+    expired: `<span class="badge badge-expired"><span class="dot"></span>Expired</span>`,
+    rejected: `<span class="badge badge-rejected"><span class="dot"></span>Rejected</span>`,
+  };
+  return map[status] || `<span class="badge badge-notactive">${status}</span>`;
+}
+
+function spendCell(o) {
+  const p = pct(o.spends, o.budget);
+  const isOver = o.spends >= o.budget;
+  return `<div>
+    <div style="font-size:13px;font-weight:500">${fmtAED(o.spends)}</div>
+    <div class="spend-bar-wrap"><div class="spend-bar${isOver ? ' red' : ''}" style="width:${p}%"></div></div>
+    <div class="spend-pct">${p}% of ${fmtAED(o.budget)}</div>
+  </div>`;
+}
+
+function orderActions(wid, o) {
+  if (o.archived) {
+    return `<button class="act-btn" onclick="unarchiveOrder(${wid},'${o.id}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+      Unarchive
+    </button>`;
+  }
+
+  const isPending   = o.status === 'pending';
+  const isLive      = o.status === 'live' && !o.paused;
+  const isPaused    = o.paused;
+  const isExhausted = o.status === 'exhausted';
+  const isExpired   = o.status === 'expired';
+  const isRejected  = o.status === 'rejected';
+
+  const editEnabled    = !isPending;
+  const pauseEnabled   = isLive;
+  const archiveEnabled = isLive || isExhausted || isExpired || isRejected || isPaused;
+
+  const editIcon    = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+  const pauseIcon   = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+  const archiveIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>`;
+  const resumeIcon  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+
+  // Count how many actions are active
+  const activeCount = (editEnabled ? 1 : 0) + (pauseEnabled || isPaused ? 1 : 0) + (archiveEnabled ? 1 : 0);
+
+  let btns = [];
+
+  // If NO active actions at all — show only greyed Edit
+  if (activeCount === 0) {
+    return `<button class="act-btn disabled" disabled>${editIcon} Edit</button>`;
+  }
+
+  // Edit — only show if active (or if it's the only thing we'd show)
+  if (editEnabled) {
+    btns.push(`<button class="act-btn" onclick="editOrder(${wid},'${o.id}')">${editIcon} Edit</button>`);
+  }
+
+  // Pause / Resume — only show if relevant
+  if (isPaused) {
+    btns.push(`<button class="act-btn act-resume" onclick="resumeOrder(${wid},'${o.id}')">${resumeIcon} Resume</button>`);
+  } else if (pauseEnabled) {
+    btns.push(`<button class="act-btn" onclick="pauseOrder(${wid},'${o.id}')">${pauseIcon} Pause</button>`);
+  }
+
+  // Archive — only show if active
+  if (archiveEnabled) {
+    btns.push(`<button class="act-btn act-archive" onclick="archiveOrder(${wid},'${o.id}')">${archiveIcon} Archive</button>`);
+  }
+
+  // Rejected: view reason
+  if (isRejected) {
+    btns.push(`<button class="btn btn-danger btn-sm" onclick="showRejection(${wid},'${o.id}')">View Reason</button>`);
+  }
+
+  return btns.join('');
+}
+
+// ── RENDER: WALLETS PAGE ─────────────────────────────────
+function renderWalletsPage() {
+  return `
+<div class="page-header">
+  <div class="page-icon-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h2"/></svg>
+  </div>
+  <div>
+    <div class="page-title">Wallets</div>
+    <div class="page-desc">Create wallets, manage orders, and track related advertising metrics from one place</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="toast('Create Wallet — out of scope for prototype')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Create Wallet
+    </button>
+  </div>
+</div>
+
+<div class="wallet-count">Total Wallets (${wallets.length})</div>
+
+<div class="table-card">
+  <div class="table-scroll">
+    <div class="wt-grid wt-head">
+      <div class="wt-hcell">Wallet</div>
+      <div class="wt-hcell">Total Spends</div>
+      <div class="wt-hcell">Remaining</div>
+      <div class="wt-hcell">Date Range</div>
+      <div class="wt-hcell">Total Orders</div>
+      <div class="wt-hcell">Live Cmpgns</div>
+      <div class="wt-hcell">
+        <span class="status-header-wrap">
+          Status
+          <span class="info-icon">i
+            <span class="tooltip">Active = at least 1 order in Live status.<br>Not Active = all other cases.</span>
+          </span>
+        </span>
+      </div>
+      <div class="wt-hcell"></div>
+    </div>
+    ${wallets.map(w => {
+      const remClass = w.remaining === 0 ? ' amt-zero' : '';
+      const dateRange = w.endDate === 'No end date'
+        ? `<span class="date-inline">${w.startDate} <span class="date-sep">—</span> <span class="date-noend">No end date</span></span>`
+        : `<span class="date-inline">${w.startDate} <span class="date-sep">—</span> ${w.endDate}</span>`;
+      return `<div class="wt-grid wt-row" onclick="goToWallet(${w.id})">
+        <div class="wt-cell">
+          <div>
+            <div class="wallet-name">${w.name}</div>
+            <div class="wallet-code">${w.code}</div>
+          </div>
+        </div>
+        <div class="wt-cell"><span class="amt">${fmtAED(w.totalSpends)}</span></div>
+        <div class="wt-cell"><span class="amt${remClass}">${fmtAED(w.remaining)}</span></div>
+        <div class="wt-cell">${dateRange}</div>
+        <div class="wt-cell" style="font-weight:600;font-size:14px">${w.orders}</div>
+        <div class="wt-cell" style="font-weight:600;font-size:14px">${w.liveCampaigns}</div>
+        <div class="wt-cell">
+          ${w.status === "active"
+            ? `<span class="badge badge-active"><span class="dot"></span>Active</span>`
+            : `<span class="badge badge-notactive"><span class="dot"></span>Not Active</span>`}
+        </div>
+        <div class="wt-cell" onclick="event.stopPropagation()">
+          <button class="topup-btn" onclick="toast('Top Up — out of scope for prototype')">+ Top Up</button>
+        </div>
+      </div>`;
+    }).join("")}
+  </div>
+</div>
+<div class="p1-note">
+  <span class="tbd-pill">P1</span>
+  Search, sort &amp; filter deprioritised — 80% of partners have &lt;10 wallets per PRD §3.1
+</div>`;
+}
+
+// ── RENDER: WALLET DETAIL ────────────────────────────────
+function renderDetail(wid) {
+  const w = wallets.find(x => x.id === wid);
+  const ords = ordersData[wid] || [];
+  const visible = ords.filter(o => !o.archived);
+  const archived = ords.filter(o => o.archived);
+
+  return `
+<button class="back-btn" onclick="goBack()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+  All Wallets
+</button>
+
+<div class="detail-header stagger-1" style="animation:fadeUp .25s ease both">
+  <div class="detail-header-top">
+    <div>
+      <div class="detail-title">${w.name}</div>
+      <div class="detail-meta">
+        <span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h2"/></svg>
+          ${w.code}
+        </span>
+        <span>Available Balance: <strong>${fmtAED(w.remaining)}</strong></span>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="toast('Top Up Wallet — out of scope for prototype')">+ Top Up Wallet</button>
+  </div>
+  <div class="stat-row">
+    <div class="stat-chip">
+      <div class="stat-chip-lbl">Total Limit</div>
+      <div class="stat-chip-val">${fmtAED(w.totalLimit)}</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-lbl">Total Spends</div>
+      <div class="stat-chip-val">${fmtAED(w.totalSpends)}</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-lbl">Remaining</div>
+      <div class="stat-chip-val ${w.remaining === 0 ? 'warn' : (w.remaining > 0 ? 'good' : '')}">${fmtAED(w.remaining)}</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-lbl">Orders</div>
+      <div class="stat-chip-val">${w.orders}</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-lbl">Live Campaigns</div>
+      <div class="stat-chip-val ${w.liveCampaigns > 0 ? 'good' : ''}">${w.liveCampaigns}</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-chip-lbl">Wallet Status</div>
+      <div class="stat-chip-val" style="font-size:13px">
+        ${w.status === "active"
+          ? `<span class="badge badge-active" style="font-size:12px"><span class="dot"></span>Active</span>`
+          : `<span class="badge badge-notactive" style="font-size:12px"><span class="dot"></span>Not Active</span>`}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-card stagger-2" style="animation:fadeUp .3s ease both">
+  <div class="section-title-bar">
+    <span class="section-title">Orders (${visible.length})</span>
+    <div class="section-title-actions">
+      <select style="font-size:12px;padding:5px 10px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;cursor:pointer" onchange="filterOrders(${wid},this.value)">
+        <option value="all">All Statuses</option>
+        <option value="live">Live</option>
+        <option value="pending">Pending Approval</option>
+        <option value="paused">Paused</option>
+        <option value="exhausted">Budget Exhausted</option>
+        <option value="expired">Expired</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <div class="ot-grid ot-head">
+      <div class="ot-hcell">Order Name</div>
+      <div class="ot-hcell">Invoice</div>
+      <div class="ot-hcell">Order Code</div>
+      <div class="ot-hcell">Budget</div>
+      <div class="ot-hcell">Spends</div>
+      <div class="ot-hcell">Start Date</div>
+      <div class="ot-hcell">End Date</div>
+      <div class="ot-hcell">Status</div>
+      <div class="ot-hcell">Actions</div>
+    </div>
+    <div id="orders-list-${wid}">
+      ${visible.map(o => renderOrderRow(wid, o)).join("")}
+    </div>
+    ${archived.length > 0 ? `
+    <div class="archived-divider">Archived Orders (${archived.length})</div>
+    ${archived.map(o => renderOrderRow(wid, o)).join("")}
+    ` : ""}
+  </div>
+</div>
+
+<div class="p1-note" style="margin-bottom:16px">
+  <span class="tbd-pill">TBD</span> Rejection Reason display (~2% of orders — per PRD §3.2)
+</div>
+
+<div class="section-card stagger-3" style="animation:fadeUp .35s ease both">
+  <div class="section-title-bar">
+    <span class="section-title">Campaigns (${campaigns.length})</span>
+    <div class="section-title-actions">
+      <button class="btn btn-primary btn-sm" onclick="toast('Add Campaign — out of scope for prototype')">+ Add Campaign</button>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <div class="ct-grid ct-head">
+      <div class="ct-hcell">Campaign Name</div>
+      <div class="ct-hcell">Active</div>
+      <div class="ct-hcell">Start Date</div>
+      <div class="ct-hcell">End Date</div>
+      <div class="ct-hcell">Ad Type</div>
+      <div class="ct-hcell">Budget</div>
+      <div class="ct-hcell">Views</div>
+      <div class="ct-hcell">Clicks</div>
+      <div class="ct-hcell">CTR</div>
+      <div class="ct-hcell">ROAS</div>
+      <div class="ct-hcell">Status</div>
+    </div>
+    ${campaigns.map((c, i) => `
+    <div class="ct-grid ct-row">
+      <div class="ct-cell" style="font-weight:500">${c.name}</div>
+      <div class="ct-cell">
+        <button class="toggle ${c.active ? 'on' : ''}" onclick="toggleCampaign(${i},this)" title="${c.active ? 'Active' : 'Inactive'}"></button>
+      </div>
+      <div class="ct-cell">${c.startDate}</div>
+      <div class="ct-cell">${c.endDate}</div>
+      <div class="ct-cell">${c.adType}</div>
+      <div class="ct-cell">${c.budget} AED</div>
+      <div class="ct-cell">${c.views}</div>
+      <div class="ct-cell">${c.clicks}</div>
+      <div class="ct-cell">${c.ctr}</div>
+      <div class="ct-cell">${c.roas}</div>
+      <div class="ct-cell">
+        ${c.status === "live"
+          ? `<span class="badge badge-live"><span class="dot"></span>Live</span>`
+          : `<span class="badge badge-exhausted"><span class="dot"></span>Budget Exhausted</span>`}
+      </div>
+    </div>`).join("")}
+  </div>
+</div>`;
+}
+
+function renderOrderRow(wid, o) {
+  return `<div class="ot-grid ot-row${o.archived ? ' archived' : ''}" id="row-${o.id}">
+    <div class="ot-cell">
+      <div>
+        <div class="order-name-txt">${o.name}</div>
+        <div class="order-code-txt">${o.orderCode}</div>
+      </div>
+    </div>
+    <div class="ot-cell" style="color:var(--text2)">${o.invoiceCode}</div>
+    <div class="ot-cell"><span class="order-code-txt" style="font-size:11px">${o.orderCode}</span></div>
+    <div class="ot-cell" style="font-weight:500">${fmtAED(o.budget)}</div>
+    <div class="ot-cell">${spendCell(o)}</div>
+    <div class="ot-cell">${o.startDate}</div>
+    <div class="ot-cell">${o.endDate}</div>
+    <div class="ot-cell">${statusBadge(o.status, o.paused)}</div>
+    <div class="actions-cell">${orderActions(wid, o)}</div>
+  </div>`;
+}
+
+// ── NAVIGATION ───────────────────────────────────────────
+function goToWallet(id) {
+  if (!ordersData[id]) {
+    toast("No order data for this wallet in the prototype");
+    return;
+  }
+  currentWalletId = id;
+  currentView = "detail";
+  render();
+}
+function goBack() { currentView = "wallets"; currentWalletId = null; render(); }
+
+function render() {
+  const area = document.getElementById("content-area");
+  area.innerHTML = currentView === "wallets" ? renderWalletsPage() : renderDetail(currentWalletId);
+  area.scrollTop = 0;
+}
+
+// ── ORDER ACTIONS ────────────────────────────────────────
+function getOrder(wid, oid) { return ordersData[wid].find(o => o.id === oid); }
+
+function pauseOrder(wid, oid) {
+  const o = getOrder(wid, oid);
+  showModal({
+    iconBg: "#FEF3E2", iconColor: "#92520A",
+    iconSvg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
+    title: "Pause this order?",
+    body: `Pausing <strong>${o.name}</strong> will stop spend from this order. If this is the only Live order in the wallet, all linked campaigns will stop spending until resumed.`,
+    extra: `<div class="warn-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Campaigns linked to this wallet may stop spending if no other active order exists.</div>`,
+    confirm: "Pause Order",
+    confirmCls: "btn-amber",
+    onConfirm: () => { o.paused = true; render(); toast("Order paused"); }
+  });
+}
+
+function resumeOrder(wid, oid) {
+  const o = getOrder(wid, oid);
+  o.paused = false;
+  render();
+  toast("Order resumed — now Live");
+}
+
+function archiveOrder(wid, oid) {
+  const o = getOrder(wid, oid);
+  showModal({
+    iconBg: "var(--bg)", iconColor: "var(--text2)",
+    iconSvg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>`,
+    title: "Archive this order?",
+    body: `<strong>${o.name}</strong> will be moved to the archived section. All spend history is preserved. You can unarchive at any time.`,
+    confirm: "Archive Order",
+    confirmCls: "btn-ghost",
+    onConfirm: () => { o.archived = true; render(); toast("Order archived"); }
+  });
+}
+
+function unarchiveOrder(wid, oid) {
+  const o = getOrder(wid, oid);
+  o.archived = false;
+  render();
+  toast("Order unarchived");
+}
+
+function extendOrder(wid, oid) {
+  const o = getOrder(wid, oid);
+  const remaining = o.budget - o.spends;
+  showModal({
+    iconBg: "#EBF0FF", iconColor: "#1447B0",
+    iconSvg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    title: "Extend order end date",
+    body: `Remaining budget of <strong>${fmtAED(remaining)}</strong> is available. Setting a new future end date will immediately reactivate this order with no approval required.`,
+    extra: `
+      <div class="info-row">
+        <div class="info-row-item"><div class="info-row-lbl">Current End Date</div><div class="info-row-val">${o.endDate}</div></div>
+        <div class="info-row-item"><div class="info-row-lbl">Remaining Budget</div><div class="info-row-val">${fmtAED(remaining)}</div></div>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">New End Date</label>
+        <input type="date" class="modal-input" id="ext-date" min="${new Date().toISOString().split('T')[0]}">
+      </div>`,
+    confirm: "Extend & Reactivate",
+    confirmCls: "btn-primary",
+    onConfirm: () => {
+      const d = document.getElementById("ext-date");
+      if (!d.value) { toast("Please select a new end date", "error"); return false; }
+      o.endDate = d.value;
+      o.status = "live";
+      render();
+      toast("Order reactivated with new end date");
+    }
+  });
+}
+
+function editOrder(wid, oid) {
+  const o = getOrder(wid, oid);
+  const hasNoEnd = o.endDate === 'No end date';
+  pendingConfirm = () => {
+    const newName = document.getElementById('edit-name').value.trim() || o.name;
+    const nb = parseInt(document.getElementById('edit-budget').value) || o.budget;
+    const noEnd = document.getElementById('edit-noend').checked;
+    const endVal = document.getElementById('edit-end').value;
+
+    if (nb < o.spends) {
+      toast(`Budget cannot be below current spends (${fmtAED(o.spends)})`, 'error');
+      return false;
+    }
+    o.name = newName;
+    const budgetIncreased = nb > o.budget;
+    o.budget = nb;
+    if (noEnd) { o.endDate = 'No end date'; }
+    else if (endVal) { o.endDate = endVal; }
+
+    // expired/exhausted with new end date → reactivate
+    if (['expired','exhausted'].includes(o.status) && (noEnd || endVal)) {
+      o.status = 'live';
+    }
+    if (budgetIncreased) { o.status = 'pending'; }
+    render();
+    toast(budgetIncreased ? 'Budget increased — moved to Pending Approval' : 'Order saved');
+  };
+
+  document.getElementById('modal-container').innerHTML = `
+  <div class="overlay" onclick="closeModal(event)">
+    <div class="modal modal-wide" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px">
+        <div>
+          <div class="modal-title" style="margin-bottom:2px">Edit Order</div>
+          <div class="modal-subtitle">${o.name}</div>
+        </div>
+        <button onclick="closeModalDirect()" style="background:none;border:none;cursor:pointer;color:var(--text3);padding:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+
+      <div class="modal-field">
+        <label class="modal-label">Order Name</label>
+        <input type="text" class="modal-input" id="edit-name" value="${o.name}">
+      </div>
+
+      <div class="modal-field">
+        <label class="modal-label" style="display:flex;align-items:center;gap:6px">
+          Invoice Code
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text3)"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </label>
+        <input type="text" class="modal-input" value="${o.invoiceCode}" disabled style="background:var(--bg);color:var(--text3)">
+      </div>
+
+      <div class="modal-field">
+        <label class="modal-label">PO Document</label>
+        <div class="po-box">
+          <div class="po-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+          <div style="flex:1;min-width:0">
+            <div class="po-name">${o.orderCode}_Noon_PO.pdf</div>
+            <div class="po-dl">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download
+            </div>
+          </div>
+          <button class="po-del" onclick="toast('Remove PO — out of scope for prototype')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+        </div>
+      </div>
+
+      <div class="modal-field">
+        <label class="modal-label">
+          Budget
+          ${['live','paused','exhausted','expired'].includes(o.status) ? `<span style="color:var(--amber);font-size:11px;font-weight:500">↑ increase triggers approval</span>` : ''}
+        </label>
+        <input type="number" class="modal-input" id="edit-budget" value="${o.budget}" min="0">
+      </div>
+
+      <div class="modal-date-row">
+        <div class="modal-field">
+          <label class="modal-label">Start Date</label>
+          <input type="text" class="modal-input" value="${o.startDate}" disabled style="background:var(--bg);color:var(--text3)">
+        </div>
+        <div class="modal-field">
+          <label class="modal-label">End Date</label>
+          <input type="date" class="modal-input" id="edit-end" ${hasNoEnd ? 'disabled' : ''} value="${hasNoEnd ? '' : o.endDate}" min="${new Date().toISOString().split('T')[0]}">
+          <label class="noend-checkbox">
+            <input type="checkbox" id="edit-noend" ${hasNoEnd ? 'checked' : ''} onchange="toggleNoEnd(this)">
+            No end date
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:8px">
+        <button class="btn btn-ghost" onclick="closeModalDirect()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmModal()">Save</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleNoEnd(cb) {
+  const endInput = document.getElementById('edit-end');
+  if (cb.checked) { endInput.disabled = true; endInput.value = ''; }
+  else { endInput.disabled = false; }
+}
+
+function showRejection(wid, oid) {
+  const o = getOrder(wid, oid);
+  showModal({
+    iconBg: "var(--red-bg)", iconColor: "var(--red)",
+    iconSvg: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
+    title: "Order rejected",
+    body: "The following reason was provided by the review team:",
+    extra: `
+      <div class="rejection-box">${o.rejectionReason || "No reason provided."}</div>
+      <p style="font-size:12px;color:var(--text2);line-height:1.6">You can address the issue and resubmit. Resubmitting will restart the approval workflow and move the order back to <strong>Pending Approval</strong>.</p>`,
+    confirm: "Resubmit Order",
+    confirmCls: "btn-primary",
+    onConfirm: () => {
+      o.status = "pending";
+      o.rejectionReason = null;
+      render();
+      toast("Order resubmitted — Pending Approval");
+    }
+  });
+}
+
+function filterOrders(wid, val) {
+  const all = ordersData[wid] || [];
+  const filtered = val === "all" ? all.filter(o => !o.archived) : all.filter(o => !o.archived && (o.paused ? "paused" : o.status) === val);
+  const container = document.getElementById(`orders-list-${wid}`);
+  if (container) container.innerHTML = filtered.map(o => renderOrderRow(wid, o)).join("") || `<div style="padding:24px;text-align:center;color:var(--text3);font-size:13px">No orders match this filter</div>`;
+}
+
+function toggleCampaign(i, btn) { campaigns[i].active = !campaigns[i].active; btn.classList.toggle("on"); }
+
+// ── MODAL ────────────────────────────────────────────────
+function showModal({ iconBg, iconColor, iconSvg, title, body, extra = "", confirm, confirmCls, onConfirm }) {
+  pendingConfirm = onConfirm;
+  document.getElementById("modal-container").innerHTML = `
+  <div class="overlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-icon" style="background:${iconBg};color:${iconColor}">${iconSvg}</div>
+      <div class="modal-title">${title}</div>
+      <div class="modal-body">${body}</div>
+      ${extra}
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModalDirect()">Cancel</button>
+        <button class="btn ${confirmCls}" onclick="confirmModal()">${confirm}</button>
+      </div>
+    </div>
+  </div>`;
+}
+function closeModal(e) { if (e.target.classList.contains("overlay")) closeModalDirect(); }
+function closeModalDirect() { document.getElementById("modal-container").innerHTML = ""; pendingConfirm = null; }
+function confirmModal() { const r = pendingConfirm && pendingConfirm(); if (r !== false) closeModalDirect(); }
+
+// ── TOAST ────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type = "") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast" + (type === "error" ? " error" : "");
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+}
+
+render();
+</script>
+</body>
+</html>
